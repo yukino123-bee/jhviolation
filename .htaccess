@@ -1,0 +1,23 @@
+# JHCSC Violation Alert System - Apache Security & Production Rules
+Options -Indexes
+
+# Uncomment the 4 lines below on your live HTTPS production server to force HTTPS:
+# <IfModule mod_rewrite.c>
+#     RewriteEngine On
+#     RewriteCond %{HTTPS} !=on
+#     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# </IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    # Uncomment on live HTTPS production server:
+    # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+</IfModule>
+
+# Block direct web access to sensitive configuration, SQL, logs, docs, and router
+<FilesMatch "^\.env|composer\.(json|lock)|\.sql$|\.log$|\.md$|^router\.php$|^start\.bat$">
+    Require all denied
+</FilesMatch>
