@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/permissions.php';
-$user = require_role('faculty_staff');
+$user = require_role('faculty_staff', 'security');
 $pdo = get_db();
 
 $stmtCounts = $pdo->prepare(
@@ -30,7 +30,7 @@ $stmtRecent = $pdo->prepare(
 $stmtRecent->execute([':uid' => $user['id']]);
 $recent = $stmtRecent->fetchAll();
 
-$pageTitle = 'Faculty / Security Dashboard';
+$pageTitle = $user['role'] === 'security' ? 'Security Dashboard' : 'Faculty Dashboard';
 require_once dirname(__DIR__) . '/includes/header.php';
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">

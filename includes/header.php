@@ -15,7 +15,7 @@ if ($currentUser['role'] === 'dean') {
     $unreadNotifCount = (int) $stmtN->fetchColumn();
 }
 $unreadMsgCount = 0;
-if (in_array($currentUser['role'], ['admin_dsa', 'faculty_staff', 'dean'], true)) {
+if (in_array($currentUser['role'], ['admin_dsa', 'faculty_staff', 'security', 'dean'], true)) {
     try {
         $stmtM = get_db()->prepare('SELECT COUNT(*) FROM messages WHERE receiver_id = :uid AND read_at IS NULL');
         $stmtM->execute([':uid' => $currentUser['id']]);

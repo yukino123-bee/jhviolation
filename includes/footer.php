@@ -43,7 +43,28 @@
     </div>
 </div>
 
+<!-- Global Custom Confirmation Modal (Replaces native browser confirm dialogs) -->
+<div class="modal fade" id="appConfirmModal" tabindex="-1" aria-labelledby="appConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header card-header py-3">
+                <h2 class="modal-title h6 fw-bold text-navy mb-0" id="appConfirmModalLabel">
+                    <i class="bi bi-question-circle me-1"></i> Confirm Action
+                </h2>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-3">
+                <p class="mb-0" id="appConfirmModalMessage">Are you sure you want to proceed?</p>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-navy" id="appConfirmModalOk">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="<?= e(url('assets/js/app.js')) ?>"></script>
+<script src="<?= e(url('assets/js/app.js')) ?>?v=<?= @filemtime(dirname(__DIR__) . '/assets/js/app.js') ?: 1 ?>"></script>
 </body>
 </html>

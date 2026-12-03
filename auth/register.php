@@ -18,7 +18,7 @@ $pdo = get_db();
 
 // Only non-admin roles are allowed for public self-registration
 $allowedRoles = $pdo->query(
-    "SELECT id, name, label FROM roles WHERE name IN ('faculty_staff', 'dean', 'student') ORDER BY id"
+    "SELECT id, name, label FROM roles WHERE name IN ('faculty_staff', 'security', 'dean', 'student') ORDER BY FIELD(name, 'faculty_staff', 'security', 'dean', 'student')"
 )->fetchAll();
 $allowedRoleMap = [];
 foreach ($allowedRoles as $r) {
@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $detectedExt = '';
     $originalName = '';
     if (!$validIdFile || ($validIdFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-        $errors[] = 'Please upload a clear photo or PDF of your valid JHCSC / Government ID for DSA verification.';
+        $errors[] = 'Please upload a clear photo or PDF of your valid JHCSC ID for DSA verification.';
     } else {
         $maxBytes = 5 * 1024 * 1024; // 5 MB
         if ((int) $validIdFile['size'] <= 0 || (int) $validIdFile['size'] > $maxBytes) {
@@ -194,19 +194,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </header>
 
-    <main class="flex-grow-1 d-flex align-items-center justify-content-center py-4 px-3">
-        <div class="card portal-panel w-100" style="max-width: 640px;">
-            <div class="card-header portal-panel-header d-flex align-items-center justify-content-between">
-                <span><i class="bi bi-person-plus-fill text-success me-2"></i>Request a JHCSC Portal Account</span>
-                <span class="badge bg-warning text-dark">DSA Approval Required</span>
+    <main class="flex-grow-1 d-flex align-items-center justify-content-center py-4 py-md-5 px-3">
+        <div class="card portal-panel w-100" style="max-width: 720px;">
+            <div class="card-header portal-panel-header d-flex flex-wrap align-items-center justify-content-between gap-2 py-3 px-4">
+                <span class="fs-6 fw-bold"><i class="bi bi-person-plus-fill text-success me-2"></i>Request a JHCSC Portal Account</span>
+                <span class="badge bg-warning text-dark px-2 py-1" style="font-size: 0.8rem;">DSA Approval Required</span>
             </div>
-            <div class="card-body p-3 p-md-4 small">
-                <p class="text-muted mb-3">
-                    Complete the form below and attach a valid JHCSC or government ID. Your account will be activated once verified and approved by the Office of Student Discipline Affairs (DSA).
+            <div class="card-body p-4 p-md-5">
+                <p class="text-secondary mb-4" style="font-size: 0.95rem; line-height: 1.55;">
+                    Complete the form below and attach a valid JHCSC ID. Your account will be activated once verified and approved by the Office of Student Discipline Affairs (DSA).
                 </p>
 
                 <?php if (!empty($errors)): ?>
-                    <div class="alert alert-danger py-2">
+                    <div class="alert alert-danger py-2 px-3 mb-4" style="font-size: 0.92rem;">
                         <ul class="mb-0 ps-3">
                             <?php foreach ($errors as $err): ?>
                                 <li><?= e($err) ?></li>
@@ -217,26 +217,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <form method="post" action="<?= e(url('auth/register.php')) ?>" enctype="multipart/form-data" autocomplete="off">
                     <?= csrf_field() ?>
-                    <div class="row g-3">
+                    <div class="row g-3 g-md-4">
                         <div class="col-md-7">
                             <label for="full_name" class="form-label fw-semibold text-navy mb-1">Full Name</label>
-                            <input type="text" class="form-control form-control-sm" id="full_name" name="full_name" value="<?= e($form['full_name']) ?>" placeholder="e.g. Juan Dela Cruz" required>
+                            <input type="text" class="form-control" id="full_name" name="full_name" value="<?= e($form['full_name']) ?>" placeholder="e.g. Juan Dela Cruz" required>
                         </div>
                         <div class="col-md-5">
                             <label for="employee_id" class="form-label fw-semibold text-navy mb-1">Employee / Student ID</label>
-                            <input type="text" class="form-control form-control-sm" id="employee_id" name="employee_id" value="<?= e($form['employee_id']) ?>" placeholder="e.g. SCS-2026-0004" required>
+                            <input type="text" class="form-control" id="employee_id" name="employee_id" value="<?= e($form['employee_id']) ?>" placeholder="e.g. SCS-2026-0004" required>
                         </div>
                         <div class="col-md-6">
                             <label for="username" class="form-label fw-semibold text-navy mb-1">Username</label>
-                            <input type="text" class="form-control form-control-sm" id="username" name="username" value="<?= e($form['username']) ?>" placeholder="4-60 chars (letters, numbers, ._-)" required>
+                            <input type="text" class="form-control" id="username" name="username" value="<?= e($form['username']) ?>" placeholder="4-60 chars (letters, numbers, ._-)" required>
                         </div>
                         <div class="col-md-6">
                             <label for="email" class="form-label fw-semibold text-navy mb-1">Email Address</label>
-                            <input type="email" class="form-control form-control-sm" id="email" name="email" value="<?= e($form['email']) ?>" placeholder="name@jhcsc.edu.ph" required>
+                            <input type="email" class="form-control" id="email" name="email" value="<?= e($form['email']) ?>" placeholder="name@jhcsc.edu.ph" required>
                         </div>
                         <div class="col-md-6">
                             <label for="role_id" class="form-label fw-semibold text-navy mb-1">Account Role</label>
-                            <select class="form-select form-select-sm" id="role_id" name="role_id" required>
+                            <select class="form-select" id="role_id" name="role_id" required>
                                 <?php foreach ($allowedRoles as $r): ?>
                                     <option value="<?= (int) $r['id'] ?>" data-role-name="<?= e($r['name']) ?>" <?= (string) $r['id'] === $form['role_id'] ? 'selected' : '' ?>>
                                         <?= e($r['label']) ?>
@@ -246,9 +246,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                         <div class="col-md-6">
                             <label for="department_id" class="form-label fw-semibold text-navy mb-1">
-                                Department <span id="deptReqNote" class="text-muted fw-normal">(Optional)</span>
+                                Department <span id="deptReqNote" class="text-secondary fw-normal">(Optional)</span>
                             </label>
-                            <select class="form-select form-select-sm" id="department_id" name="department_id">
+                            <select class="form-select" id="department_id" name="department_id">
                                 <option value="0">-- Select Department --</option>
                                 <?php foreach ($departments as $d): ?>
                                     <option value="<?= (int) $d['id'] ?>" <?= (string) $d['id'] === $form['department_id'] ? 'selected' : '' ?>>
@@ -258,27 +258,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             </select>
                         </div>
                         <div class="col-12">
-                            <label for="valid_id" class="form-label fw-semibold text-navy mb-1">Valid JHCSC / Government ID (JPG, PNG, or PDF, max 5 MB)</label>
-                            <input type="file" class="form-control form-control-sm" id="valid_id" name="valid_id" accept=".jpg,.jpeg,.png,.pdf" required>
-                            <div class="form-text">Only the DSA Office can review your uploaded ID to verify your identity.</div>
+                            <label for="valid_id" class="form-label fw-semibold text-navy mb-1">Valid JHCSC ID (JPG, PNG, or PDF, max 5 MB)</label>
+                            <input type="file" class="form-control" id="valid_id" name="valid_id" accept=".jpg,.jpeg,.png,.pdf" required>
+                            <div class="form-text text-secondary mt-1" style="font-size: 0.875rem;">
+                                Only the DSA Office can review your uploaded ID to verify your identity.
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label for="password" class="form-label fw-semibold text-navy mb-1">Password</label>
-                            <input type="password" class="form-control form-control-sm" id="password" name="password" required>
-                            <div class="form-text">Min 10 chars: uppercase, lowercase, number, and symbol.</div>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="password" name="password" required>
+                                <button type="button" class="btn btn-outline-secondary toggle-pw" data-target="password" aria-label="Show password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="form-text text-secondary mt-1" style="font-size: 0.875rem;">
+                                At least 10 characters with uppercase, lowercase, number, and symbol.
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label for="confirm_password" class="form-label fw-semibold text-navy mb-1">Confirm Password</label>
-                            <input type="password" class="form-control form-control-sm" id="confirm_password" name="confirm_password" required>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                                <button type="button" class="btn btn-outline-secondary toggle-pw" data-target="confirm_password" aria-label="Show password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="d-flex align-items-center justify-content-between gap-2 mt-4">
-                        <a href="<?= e(url('auth/login.php')) ?>" class="text-decoration-none small text-navy">
-                            Already have an account? Sign in
+                    <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mt-4 pt-3 border-top">
+                        <a href="<?= e(url('auth/login.php')) ?>" class="text-decoration-none fw-semibold text-navy" style="font-size: 0.95rem;">
+                            Already have an account? <span class="text-decoration-underline">Sign in</span>
                         </a>
-                        <button type="submit" class="btn btn-navy btn-sm px-4">
-                            <i class="bi bi-send-check me-1"></i>Submit for DSA Approval
+                        <button type="submit" class="btn btn-navy px-4 py-2 fw-semibold">
+                            <i class="bi bi-send-check me-2"></i>Submit for DSA Approval
                         </button>
                     </div>
                 </form>
@@ -303,6 +317,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         roleSelect.addEventListener('change', syncDeptReq);
         syncDeptReq();
+
+        document.querySelectorAll('.toggle-pw').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const input = document.getElementById(btn.getAttribute('data-target'));
+                if (!input) return;
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                const icon = btn.querySelector('i');
+                if (icon) {
+                    icon.classList.toggle('bi-eye', !show);
+                    icon.classList.toggle('bi-eye-slash', show);
+                }
+            });
+        });
     })();
     </script>
 </body>

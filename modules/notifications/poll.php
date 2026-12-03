@@ -23,7 +23,7 @@ if ($role === 'admin_dsa') {
     $data['alerts'] = (int) $st->fetchColumn();
 }
 
-if (in_array($role, ['admin_dsa', 'faculty_staff', 'dean'], true)) {
+if (in_array($role, ['admin_dsa', 'faculty_staff', 'security', 'dean'], true)) {
     $stM = $pdo->prepare('SELECT COUNT(*) FROM messages WHERE receiver_id = :uid AND read_at IS NULL');
     $stM->execute([':uid' => $user['id']]);
     $data['messages'] = (int) $stM->fetchColumn();

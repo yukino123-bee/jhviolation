@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/includes/permissions.php';
 require_once dirname(__DIR__, 2) . '/includes/csrf.php';
 
-$user = require_role('admin_dsa', 'faculty_staff', 'dean');
+$user = require_role('admin_dsa', 'faculty_staff', 'security', 'dean');
 $pdo = get_db();
 
 $errors = [];
@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Confirm recipient is an active non-student user
             $chkR = $pdo->prepare(
                 'SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id
-                 WHERE u.id = :id AND u.status = "active" AND r.name IN ("admin_dsa", "faculty_staff", "dean") LIMIT 1'
+                 WHERE u.id = :id AND u.status = "active" AND r.name IN ("admin_dsa", "faculty_staff", "security", "dean") LIMIT 1'
             );
             $chkR->execute([':id' => $receiverId]);
             if (!$chkR->fetch()) {
@@ -70,7 +70,7 @@ $recipientsStmt = $pdo->prepare(
      FROM users u
      JOIN roles r ON r.id = u.role_id
      LEFT JOIN departments d ON d.id = u.department_id
-     WHERE u.status = "active" AND r.name IN ("admin_dsa", "faculty_staff", "dean") AND u.id <> :me
+     WHERE u.status = "active" AND r.name IN ("admin_dsa", "faculty_staff", "security", "dean") AND u.id <> :me
      ORDER BY r.id ASC, u.full_name ASC'
 );
 $recipientsStmt->execute([':me' => $user['id']]);

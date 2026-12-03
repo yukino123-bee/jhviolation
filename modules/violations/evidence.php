@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/includes/permissions.php';
-$user = require_role('admin_dsa', 'faculty_staff', 'dean');
+$user = require_role('admin_dsa', 'faculty_staff', 'security', 'dean');
 $pdo = get_db();
 
 $id = (int) ($_GET['id'] ?? 0);

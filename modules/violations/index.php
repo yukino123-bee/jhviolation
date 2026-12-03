@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/includes/permissions.php';
-$user = require_role('admin_dsa', 'faculty_staff', 'dean');
+$user = require_role('admin_dsa', 'faculty_staff', 'security', 'dean');
 $pdo = get_db();
 
 $q          = trim((string) ($_GET['q'] ?? ''));
@@ -26,7 +26,7 @@ $orderBy = $allowedSort[$sortKey] ?? $allowedSort['date_desc'];
 $where = ['vr.is_archived = :arch'];
 $params = [':arch' => $showArch];
 
-if ($user['role'] === 'faculty_staff') {
+if (in_array($user['role'], ['faculty_staff', 'security'], true)) {
     $where[] = 'vr.reported_by = :rep_id';
     $params[':rep_id'] = $user['id'];
 } elseif ($user['role'] === 'dean') {
@@ -81,7 +81,7 @@ $records = $stmt->fetchAll();
 $departments = $pdo->query('SELECT id, code, name FROM departments ORDER BY name')->fetchAll();
 $categories  = $pdo->query('SELECT id, name FROM violation_categories ORDER BY name')->fetchAll();
 
-$pageTitle = $user['role'] === 'faculty_staff' ? 'My Submitted Reports' : 'Violation Records';
+$pageTitle = in_array($user['role'], ['faculty_staff', 'security'], true) ? 'My Submitted Reports' : 'Violation Records';
 require_once dirname(__DIR__, 2) . '/includes/header.php';
 ?>
 <div class="card border-0 shadow-sm mb-3">

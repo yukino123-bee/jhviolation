@@ -41,7 +41,7 @@ function can_view_report(array $user, array $report): bool
     if ($role === 'admin_dsa') {
         return true;
     }
-    if ($role === 'faculty_staff') {
+    if (in_array($role, ['faculty_staff', 'security'], true)) {
         return (int) $report['reported_by'] === (int) $user['id'];
     }
     if ($role === 'dean') {

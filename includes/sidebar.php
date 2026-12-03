@@ -59,7 +59,7 @@ $navActive = static fn(string $needle): string => str_contains($currentPath, $ne
             <a class="sidebar-link <?= $navActive('/admin/backups.php') ?>" href="<?= e(url('admin/backups.php')) ?>">
                 <i class="bi bi-database-down"></i> Backup &amp; Recovery
             </a>
-        <?php elseif ($role === 'faculty_staff'): ?>
+        <?php elseif (in_array($role, ['faculty_staff', 'security'], true)): ?>
             <div class="sidebar-section-label">Reporting</div>
             <a class="sidebar-link <?= $navActive('/modules/violations/create.php') ?>" href="<?= e(url('modules/violations/create.php')) ?>">
                 <i class="bi bi-plus-circle"></i> Submit Report
@@ -71,6 +71,7 @@ $navActive = static fn(string $needle): string => str_contains($currentPath, $ne
             <div class="sidebar-section-label">Department Oversight</div>
             <a class="sidebar-link <?= $navActive('/modules/notifications/') ?>" href="<?= e(url('modules/notifications/index.php')) ?>">
                 <i class="bi bi-bell"></i> Notifications
+                <span id="sidebarNotifBadge" class="badge bg-danger ms-auto <?= ($unreadNotifCount ?? 0) > 0 ? '' : 'd-none' ?>"><?= (int) ($unreadNotifCount ?? 0) ?></span>
             </a>
             <a class="sidebar-link <?= $navActive('/modules/violations/') ?>" href="<?= e(url('modules/violations/index.php')) ?>">
                 <i class="bi bi-folder2-open"></i> Verified Violations
@@ -82,7 +83,7 @@ $navActive = static fn(string $needle): string => str_contains($currentPath, $ne
             <!-- Student portal content is shown directly on Dashboard -->
         <?php endif; ?>
 
-        <?php if (in_array($role, ['admin_dsa', 'faculty_staff', 'dean'], true)): ?>
+        <?php if (in_array($role, ['admin_dsa', 'faculty_staff', 'security', 'dean'], true)): ?>
             <div class="sidebar-section-label">Communication</div>
             <a class="sidebar-link <?= $navActive('/modules/messages/') ?>" href="<?= e(url('modules/messages/index.php')) ?>">
                 <i class="bi bi-chat-left-text"></i> Messages

@@ -89,14 +89,14 @@ function start_secure_session(): void
     }
 
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (($_SERVER['SERVER_PORT'] ?? null) == 443)
-        || str_starts_with(APP_URL, 'https://');
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+        || (($_SERVER['SERVER_PORT'] ?? null) == 443);
 
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     ini_set('session.cookie_httponly', '1');
     ini_set('session.cookie_samesite', 'Lax');
-    if ($isHttps || APP_ENV === 'production') {
+    if ($isHttps) {
         ini_set('session.cookie_secure', '1');
     }
 
@@ -104,7 +104,7 @@ function start_secure_session(): void
         'lifetime' => 0,
         'path' => '/',
         'domain' => '',
-        'secure' => $isHttps || APP_ENV === 'production',
+        'secure' => $isHttps,
         'httponly' => true,
         'samesite' => 'Lax',
     ]);

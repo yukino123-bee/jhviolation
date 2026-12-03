@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/includes/permissions.php';
 require_once dirname(__DIR__, 2) . '/includes/csrf.php';
 
-$user = require_role('faculty_staff', 'admin_dsa');
+$user = require_role('faculty_staff', 'security', 'admin_dsa');
 $pdo = get_db();
 
 $students = $pdo->query(
@@ -166,15 +166,42 @@ require_once dirname(__DIR__, 2) . '/includes/header.php';
                     <?= csrf_field() ?>
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="student_id">Involved Student</label>
-                            <select class="form-select" id="student_id" name="student_id" required>
-                                <option value="">-- Select Student --</option>
-                                <?php foreach ($students as $s): ?>
-                                    <option value="<?= (int) $s['id'] ?>" <?= (int) $form['student_id'] === (int) $s['id'] ? 'selected' : '' ?>>
-                                        <?= e($s['student_id_no']) ?> — <?= e($s['full_name']) ?> (<?= e($s['dept_code']) ?>)
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
+                            <label class="form-label small fw-semibold" for="studentSearchInput">Involved Student</label>
+                            <?php
+                                $selectedStudentLabel = '';
+                                $studentsJson = [];
+                                foreach ($students as $s) {
+                                    $label = $s['student_id_no'] . ' — ' . $s['full_name'] . ' (' . $s['dept_code'] . ')';
+                                    if ((int) $form['student_id'] === (int) $s['id']) {
+                                        $selectedStudentLabel = $label;
+                                    }
+                                    $studentsJson[] = [
+                                        'id'    => (int) $s['id'],
+                                        'sid'   => (string) $s['student_id_no'],
+                                        'name'  => (string) $s['full_name'],
+                                        'dept'  => (string) $s['dept_code'],
+                                        'label' => $label,
+                                    ];
+                                }
+                            ?>
+                            <div class="position-relative" id="studentPickerWrap">
+                                <input type="hidden" id="student_id" name="student_id" value="<?= (int) $form['student_id'] ?: '' ?>">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white text-muted"><i class="bi bi-search"></i></span>
+                                    <input type="text"
+                                           class="form-control"
+                                           id="studentSearchInput"
+                                           value="<?= e($selectedStudentLabel) ?>"
+                                           placeholder="Search by Student ID, name, or dept..."
+                                           autocomplete="off"
+                                           required>
+                                    <button type="button" class="btn btn-outline-secondary <?= $selectedStudentLabel !== '' ? '' : 'd-none' ?>" id="studentSearchClear" title="Clear selection" aria-label="Clear student">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </div>
+                                <div id="studentSearchResults" class="list-group position-absolute w-100 shadow-sm mt-1 d-none" style="z-index: 1050; max-height: 240px; overflow-y: auto;"></div>
+                                <div class="invalid-feedback" id="studentPickerFeedback">Please select a student from the search results.</div>
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold" for="category_id">Violation Category</label>
@@ -223,4 +250,127 @@ require_once dirname(__DIR__, 2) . '/includes/header.php';
         </div>
     </div>
 </div>
+<script>
+(function () {
+    const students = <?= json_encode($studentsJson, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    const wrap = document.getElementById('studentPickerWrap');
+    const hiddenInput = document.getElementById('student_id');
+    const searchInput = document.getElementById('studentSearchInput');
+    const clearBtn = document.getElementById('studentSearchClear');
+    const resultsEl = document.getElementById('studentSearchResults');
+    if (!wrap || !hiddenInput || !searchInput || !resultsEl) return;
+
+    let activeIdx = -1;
+    let currentMatches = [];
+
+    function renderResults(query) {
+        const q = query.trim().toLowerCase();
+        currentMatches = q === ''
+            ? students.slice(0, 30)
+            : students.filter((s) =>
+                s.sid.toLowerCase().includes(q) ||
+                s.name.toLowerCase().includes(q) ||
+                s.dept.toLowerCase().includes(q)
+            ).slice(0, 30);
+
+        activeIdx = -1;
+        resultsEl.innerHTML = '';
+
+        if (currentMatches.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'list-group-item text-muted small py-2';
+            empty.textContent = 'No matching students found.';
+            resultsEl.appendChild(empty);
+        } else {
+            currentMatches.forEach((s, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'list-group-item list-group-item-action py-2 px-3 text-start small';
+                btn.dataset.idx = String(idx);
+                btn.innerHTML = '<div class="fw-semibold text-navy"></div><div class="text-muted" style="font-size:0.8rem;"></div>';
+                btn.firstChild.textContent = s.name;
+                btn.lastChild.textContent = s.sid + ' \u00b7 ' + s.dept;
+                btn.addEventListener('mousedown', function (e) {
+                    e.preventDefault();
+                    selectStudent(s);
+                });
+                resultsEl.appendChild(btn);
+            });
+        }
+        resultsEl.classList.remove('d-none');
+    }
+
+    function selectStudent(s) {
+        hiddenInput.value = String(s.id);
+        searchInput.value = s.label;
+        searchInput.classList.remove('is-invalid');
+        if (clearBtn) clearBtn.classList.remove('d-none');
+        resultsEl.classList.add('d-none');
+    }
+
+    function highlightItem(idx) {
+        const items = resultsEl.querySelectorAll('button.list-group-item-action');
+        items.forEach((el, i) => el.classList.toggle('active', i === idx));
+        if (idx >= 0 && items[idx]) {
+            items[idx].scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    searchInput.addEventListener('focus', function () {
+        renderResults(hiddenInput.value ? '' : searchInput.value);
+    });
+
+    searchInput.addEventListener('input', function () {
+        hiddenInput.value = '';
+        if (clearBtn) clearBtn.classList.toggle('d-none', searchInput.value.trim() === '');
+        renderResults(searchInput.value);
+    });
+
+    searchInput.addEventListener('keydown', function (e) {
+        if (resultsEl.classList.contains('d-none') || currentMatches.length === 0) return;
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            activeIdx = (activeIdx + 1) % currentMatches.length;
+            highlightItem(activeIdx);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            activeIdx = (activeIdx - 1 + currentMatches.length) % currentMatches.length;
+            highlightItem(activeIdx);
+        } else if (e.key === 'Enter' && activeIdx >= 0) {
+            e.preventDefault();
+            selectStudent(currentMatches[activeIdx]);
+        } else if (e.key === 'Escape') {
+            resultsEl.classList.add('d-none');
+        }
+    });
+
+    if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+            hiddenInput.value = '';
+            searchInput.value = '';
+            clearBtn.classList.add('d-none');
+            searchInput.focus();
+            renderResults('');
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (!wrap.contains(e.target)) {
+            resultsEl.classList.add('d-none');
+        }
+    });
+
+    const form = searchInput.closest('form');
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            if (!hiddenInput.value) {
+                e.preventDefault();
+                searchInput.classList.add('is-invalid');
+                searchInput.focus();
+                renderResults(searchInput.value);
+            }
+        });
+    }
+})();
+</script>
 <?php require_once dirname(__DIR__, 2) . '/includes/footer.php'; ?>

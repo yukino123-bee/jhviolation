@@ -186,6 +186,7 @@ function role_dashboard_path(string $role): string
     return match ($role) {
         'admin_dsa'     => 'dsa/dashboard.php',
         'faculty_staff' => 'faculty/dashboard.php',
+        'security'      => 'faculty/dashboard.php',
         'dean'          => 'dean/dashboard.php',
         'student'       => 'student/dashboard.php',
         default         => 'auth/login.php',

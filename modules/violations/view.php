@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/includes/permissions.php';
 require_once dirname(__DIR__, 2) . '/includes/csrf.php';
 
-$user = require_role('admin_dsa', 'faculty_staff', 'dean', 'student');
+$user = require_role('admin_dsa', 'faculty_staff', 'security', 'dean', 'student');
 $pdo = get_db();
 
 $id = (int) ($_GET['id'] ?? 0);

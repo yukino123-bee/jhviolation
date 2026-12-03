@@ -6,9 +6,10 @@ USE jhcsc_violation_alert;
 
 INSERT INTO roles (id, name, label, description) VALUES
 (1, 'admin_dsa', 'Administrator / DSA', 'Student Discipline Affairs and System Administrator with verification, user, student, report, audit, and backup permissions.'),
-(2, 'faculty_staff', 'Faculty / Security', 'Authorized campus faculty and security personnel who can submit student violation reports and track their own submissions.'),
+(2, 'faculty_staff', 'Faculty', 'Authorized campus faculty members who can submit student violation reports and track their own submissions.'),
 (3, 'dean', 'Dean', 'Department Dean who receives verified violation notifications and reviews authorized department records and analytics.'),
-(4, 'student', 'Student', 'Restricted student account with access only to own profile and institution-approved violation status.');
+(4, 'student', 'Student', 'Restricted student account with access only to own profile and institution-approved violation status.'),
+(5, 'security', 'Security', 'Authorized campus security personnel who can submit student violation reports and track their own submissions.');
 
 INSERT INTO departments (id, code, name, is_active) VALUES
 (1, 'SCS', 'School of Computing Studies', 1);
