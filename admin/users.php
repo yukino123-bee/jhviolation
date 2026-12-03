@@ -209,6 +209,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             set_flash('success', 'User account status updated.');
         }
         redirect('admin/users.php');
+    } elseif ($action === 'delete_user') {
+        $targetId = (int) ($_POST['user_id'] ?? 0);
+        if ($targetId <= 0) {
+            set_flash('danger', 'Invalid user account.');
+            redirect('admin/users.php');
+        }
+        if ($targetId === (int) $user['id']) {
+            set_flash('warning', 'You cannot delete your own active session account.');
+            redirect('admin/users.php');
+        }
+
+        $targetStmt = $pdo->prepare('SELECT id, username, full_name, valid_id_path FROM users WHERE id = :id LIMIT 1');
+        $targetStmt->execute([':id' => $targetId]);
+        $targetUser = $targetStmt->fetch();
+        if (!$targetUser) {
+            set_flash('danger', 'User account not found.');
+            redirect('admin/users.php');
+        }
+
+        $repStmt = $pdo->prepare('SELECT COUNT(*) FROM violation_reports WHERE reported_by = :id');
+        $repStmt->execute([':id' => $targetId]);
+        $reportCount = (int) $repStmt->fetchColumn();
+
+        $verStmt = $pdo->prepare('SELECT COUNT(*) FROM violation_verifications WHERE verified_by = :id');
+        $verStmt->execute([':id' => $targetId]);
+        $verifCount = (int) $verStmt->fetchColumn();
+
+        if ($reportCount > 0 || $verifCount > 0) {
+            set_flash(
+                'warning',
+                "Cannot delete {$targetUser['username']} because this account is linked to {$reportCount} violation report(s) and {$verifCount} verification record(s). Deactivate the account instead to preserve official records."
+            );
+            redirect('admin/users.php');
+        }
+
+        try {
+            $pdo->beginTransaction();
+            $pdo->prepare('DELETE FROM notifications WHERE recipient_user_id = :id')->execute([':id' => $targetId]);
+            $pdo->prepare('DELETE FROM messages WHERE sender_id = :id OR receiver_id = :id2')->execute([':id' => $targetId, ':id2' => $targetId]);
+            $pdo->prepare('UPDATE students SET user_id = NULL, portal_access_approved = 0 WHERE user_id = :id')->execute([':id' => $targetId]);
+            $pdo->prepare('DELETE FROM users WHERE id = :id')->execute([':id' => $targetId]);
+            $pdo->commit();
+
+            if (!empty($targetUser['valid_id_path'])) {
+                $safeFile = basename((string) $targetUser['valid_id_path']);
+                $fullPath = UPLOADS_PATH . DIRECTORY_SEPARATOR . 'valid_ids' . DIRECTORY_SEPARATOR . $safeFile;
+                if (is_file($fullPath)) {
+                    @unlink($fullPath);
+                }
+            }
+
+            log_audit((int) $user['id'], 'USER_DELETED', 'users', $targetId, 'success', "Deleted account {$targetUser['username']} ({$targetUser['full_name']}).");
+            set_flash('success', "Account {$targetUser['username']} has been permanently deleted.");
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('[USER_DELETE_ERROR] ' . $e->getMessage());
+            set_flash('danger', 'Unable to delete this account because it is still referenced by system records. Deactivate it instead.');
+        }
+        redirect('admin/users.php');
     }
 }
 
@@ -291,6 +352,12 @@ require_once dirname(__DIR__) . '/includes/header.php';
                                 <?php else: ?>
                                     <button type="submit" name="status" value="inactive" class="btn btn-sm btn-outline-warning">Deactivate</button>
                                 <?php endif; ?>
+                            </form>
+                            <form method="post" class="d-inline" data-confirm="Permanently delete account <?= e($u['username']) ?> (<?= e($u['full_name']) ?>)? This action cannot be undone.">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="delete_user">
+                                <input type="hidden" name="user_id" value="<?= (int) $u['id'] ?>">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Account">Delete</button>
                             </form>
                         <?php else: ?>
                             <span class="text-muted">Current</span>
