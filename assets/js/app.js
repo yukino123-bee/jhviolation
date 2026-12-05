@@ -95,10 +95,18 @@ document.addEventListener('DOMContentLoaded', function () {
     // Real-time alert & message badge polling (every 10 seconds)
     const pollUrl = document.body.getAttribute('data-poll-url');
     if (pollUrl) {
+        let pollTimer = null;
         const poll = () => {
             if (!navigator.onLine) return;
             fetch(pollUrl, { credentials: 'same-origin' })
-                .then((r) => (r.ok ? r.json() : null))
+                .then((r) => {
+                    if (r.status === 401 && pollTimer !== null) {
+                        clearInterval(pollTimer);
+                        pollTimer = null;
+                        return null;
+                    }
+                    return r.ok ? r.json() : null;
+                })
                 .then((data) => {
                     if (!data) return;
                     const alertBadge = document.getElementById('liveAlertBadge');
@@ -119,6 +127,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 })
                 .catch(() => {});
         };
-        setInterval(poll, 10000);
+        pollTimer = setInterval(poll, 10000);
     }
 });

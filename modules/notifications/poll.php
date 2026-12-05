@@ -4,8 +4,21 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/includes/permissions.php';
 
 header('Content-Type: application/json; charset=UTF-8');
+if (empty($_COOKIE['JHCSCSESSID'])) {
+    http_response_code(401);
+    echo json_encode(['error' => 'Unauthenticated']);
+    exit;
+}
+
 $user = current_user();
 if ($user === null) {
+    // Never overwrite the browser's active session cookie (e.g. a fresh login page session)
+    // when an in-flight background poll returns 401 after logout.
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        $_SESSION = [];
+        session_destroy();
+    }
+    header_remove('Set-Cookie');
     http_response_code(401);
     echo json_encode(['error' => 'Unauthenticated']);
     exit;

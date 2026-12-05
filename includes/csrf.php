@@ -21,15 +21,23 @@ function csrf_field(): string
 }
 
 /**
- * Verify CSRF token on state-changing POST requests.
+ * Check whether the submitted POST CSRF token matches the current session token.
  */
-function verify_csrf(): void
+function is_valid_csrf(): bool
 {
     start_secure_session();
     $submitted = $_POST['csrf_token'] ?? '';
     $expected  = $_SESSION['csrf_token'] ?? '';
 
-    if (!is_string($submitted) || !is_string($expected) || $expected === '' || !hash_equals($expected, $submitted)) {
+    return is_string($submitted) && is_string($expected) && $expected !== '' && hash_equals($expected, $submitted);
+}
+
+/**
+ * Verify CSRF token on state-changing POST requests.
+ */
+function verify_csrf(): void
+{
+    if (!is_valid_csrf()) {
         http_response_code(403);
         exit('Invalid or expired security token (CSRF check failed). Please go back and try again.');
     }

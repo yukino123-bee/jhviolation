@@ -13,16 +13,21 @@ $error = '';
 $identifier = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    verify_csrf();
     $identifier = trim((string) ($_POST['identifier'] ?? ''));
     $password   = (string) ($_POST['password'] ?? '');
 
-    [$ok, $msg] = attempt_login($identifier, $password);
-    if ($ok) {
-        $u = current_user();
-        redirect(role_dashboard_path($u['role']));
+    if (!is_valid_csrf()) {
+        http_response_code(403);
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        $error = 'Your session expired or the page was outdated. Please try signing in again.';
+    } else {
+        [$ok, $msg] = attempt_login($identifier, $password);
+        if ($ok) {
+            $u = current_user();
+            redirect(role_dashboard_path($u['role']));
+        }
+        $error = $msg;
     }
-    $error = $msg;
 }
 
 $flashes = get_flashes();
